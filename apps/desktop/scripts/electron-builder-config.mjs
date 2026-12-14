@@ -108,7 +108,15 @@ export function createElectronBuilderConfig(
   if (windowsSigner !== undefined) {
     installWindowsNsisBootstrapSigner({ sign: windowsSigner })
   }
-  const update = unsigned ? undefined : resolveDesktopAutoUpdateConfig(env, resolvedPlatform, resolvedArch)
+  // This fork publishes its Linux AppImage and deb as GitHub release assets; upstream's COS feeds cover
+  // only signed macOS and Windows publications, and unsigned Linux builds never resolve one.
+  const linuxFeedUrl = resolvedPlatform === 'linux' && (env.DSH_DESKTOP_LINUX_FEED_URL ?? '') !== ''
+    ? env.DSH_DESKTOP_LINUX_FEED_URL : undefined
+  const update = unsigned
+    ? (linuxFeedUrl === undefined
+      ? undefined
+      : { channel: resolveDesktopUpdateChannel({ DSH_DESKTOP_UPDATE_CHANNEL: 'nightly' }), publicUrl: linuxFeedUrl })
+    : resolveDesktopAutoUpdateConfig(env, resolvedPlatform, resolvedArch)
   if (preparedRuntime !== undefined) buildPaths.dsh = preparedRuntime
   // electron-builder merges extraMetadata into the packaged manifest, so a build version here reaches
   // the artifact names, the update feed, and the installed app.getVersion() the updater compares against.
@@ -272,7 +280,11 @@ export function createElectronBuilderConfig(
       executableArgs: [],
       icon: fileURLToPath(new URL('../resources/icon-windows.png', import.meta.url)),
       category: 'Development',
-      target: ['AppImage'],
+      // `deb` requires a maintainer; the application package declares no author email.
+      maintainer: 'DeepSeek Harness Linux builds <noreply@github.com>',
+      packageCategory: 'devel',
+      // AppImage needs no installation; deb integrates the application into the system menu.
+      target: ['AppImage', 'deb'],
     },
     nsis: {
       uninstallDisplayName: '${productName}',
