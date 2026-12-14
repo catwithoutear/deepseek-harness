@@ -1329,9 +1329,15 @@ async function main(): Promise<void> {
     tray?.relabel()
   }
   refreshApplicationMenu()
-  const trayIconPath = development ? join(app.getAppPath(), 'resources', 'tray-windows.ico') : join(process.resourcesPath, 'tray.ico')
-  if (process.platform === 'win32') {
+  const trayIcon = process.platform === 'linux'
+    ? { development: 'tray.png', packaged: 'tray.png' }
+    : { development: 'tray-windows.ico', packaged: 'tray.ico' }
+  const trayIconPath = development
+    ? join(app.getAppPath(), 'resources', trayIcon.development)
+    : join(process.resourcesPath, trayIcon.packaged)
+  if (process.platform === 'win32' || process.platform === 'linux') {
     // The tray is the way back to a hidden window; without it, relaunching the application still focuses it.
+    // The Linux icon needs a StatusNotifier host, so creation can fail and the close handler quits instead.
     try {
       tray = new DesktopTray({ iconPath: trayIconPath, locale: currentDesktopLocale,
         open: () => { focusPrimaryWindow() }, quit: () => { app.quit() } })
@@ -1417,6 +1423,8 @@ async function main(): Promise<void> {
     // Closing hides: the page and the Host keep running, and the next show resumes the same document.
     window.on('close', (event) => {
       if (quitting || shellInstallerOwnsQuit || sessionEnding) return
+      // Without a tray icon a hidden Linux window has no way back, so closing it quits.
+      if (process.platform === 'linux' && tray === undefined) return
       event.preventDefault()
       if (updateDialog.isOpen) { updateDialog.focus(); return }
       const hide = (): void => {
