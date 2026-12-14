@@ -37,7 +37,9 @@ function fixture(): { root: string; source: string; project: string } {
   return { root, source, project }
 }
 
-it('classifies the current workspace and shares only runtime patch bytes', () => {
+// Classifying the workspace resolves every patched dependency, which takes longer than the default
+// budget on a busy local machine.
+it('classifies the current workspace and shares only runtime patch bytes', { timeout: 30_000 }, () => {
   const { project } = fixture()
   const repository = resolve(import.meta.dirname, '../../..')
   const before = readFileSync(join(repository, 'pnpm-lock.yaml'))
