@@ -7,6 +7,7 @@
   "author": {
     "name": "Hangzhou DeepSeek Artificial Intelligence Co., Ltd."
   },
+  "homepage": "https://github.com/catwithoutear/deepseek-harness",
   "type": "module",
   "desktopName": "deepseek-harness.desktop",
   "main": "lib/main.js",
