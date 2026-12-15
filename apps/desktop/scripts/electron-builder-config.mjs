@@ -278,7 +278,9 @@ export function createElectronBuilderConfig(
       syncDesktopName: true,
       executableName: 'deepseek-harness',
       executableArgs: [],
-      icon: fileURLToPath(new URL('../resources/icon-windows.png', import.meta.url)),
+      // Standard hicolor sizes; a single 1024 px PNG lands in a directory panels do not search,
+      // which shows up as a generic icon.
+      icon: fileURLToPath(new URL('../resources/linux-icons', import.meta.url)),
       category: 'Development',
       // `deb` requires a maintainer; the application package declares no author email.
       maintainer: 'DeepSeek Harness Linux builds <noreply@github.com>',
