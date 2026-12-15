@@ -70,6 +70,8 @@ Cinnamon、KDE、装了 AppIndicator 扩展的 GNOME 都可以）；托盘提供
 ## 自动更新（nightly 通道）
 
 - 发布位置：GitHub Release 固定 tag `linux-nightly`（滚动覆盖），feed 名 `nightly-linux.yml`
+- 同一份 feed 也以 `stable-linux.yml` 发布：桌面端默认更新通道是 `stable`，只有显式解锁才切到
+  `nightly`；fork 只有一个滚动通道，两个文件名指向完全相同的字节和签名
 - feed 同时列出 `.AppImage` 和 `.deb`，各自的 updater 读取自己那一项
 - deb 安装：electron-builder 写入 `resources/package-type=deb`，electron-updater 选
   `DebUpdater`，下载后通过 `pkexec`/`sudo` 执行 `dpkg -i` 并重启。
