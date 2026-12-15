@@ -152,8 +152,8 @@ workflow **不回推分支提交**，`contents: write` 只用于发布 release �
 | 文件 | 改动 |
 | --- | --- |
 | `apps/desktop/scripts/electron-builder-config.mjs` | `linux` 增加 `deb` 目标、deb 维护者/分类、`syncDesktopName`，附带 `tray.png`；`DSH_DESKTOP_LINUX_FEED_URL` 为 unsigned Linux 构建注入 generic feed（channel `nightly`） |
-| `apps/desktop/src/main.ts` | Linux 也创建托盘；面板无 StatusNotifier 导致托盘缺失时，关窗直接退出而非隐藏 |
-| `apps/desktop/resources/tray.png` | Linux 托盘位图 |
+| `apps/desktop/src/main.ts` | Linux 也创建托盘、为窗口设置 `_NET_WM_ICON`（任务栏图标）；面板无 StatusNotifier 导致托盘缺失时，关窗直接退出而非隐藏 |
+| `apps/desktop/resources/tray.png`、`resources/linux-icons/`、`scripts/render-linux-icons.ts` | Linux 托盘位图与 16–512 px 的 hicolor 应用图标集（`pnpm --dir apps/desktop run render:linux-icons` 重新生成） |
 | `apps/desktop/scripts/sign-linux-artifacts.mjs`、`linux-signing-key.asc` | AppImage/deb/feed/SHA256SUMS 的 detached GPG 签名与公钥 |
 | `apps/desktop/scripts/publish-linux-release.mjs` | 先验证版本归档、再切换滚动通道、最后保留最近 6 个版本；`--archive-only` 只为历史产物补归档 |
 | `.github/workflows/linux-release.yml` | 每天检测上游与基座 → 固定构建 SHA 打包 → 签名 → 双轨发布；不回推 `linux` |
