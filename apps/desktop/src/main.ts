@@ -7,6 +7,7 @@ import { DesktopUpdateSettings, type DesktopUpdateConfigVersion } from './update
 import { isDesktopUpdateChannel } from './settings-file.ts'
 import type { ProductEventMap, ProductEvent } from '@deepseek-ai/dsh-client-product-analytics/types'
 import { WINDOWS_TITLEBAR_HEIGHT } from './windows-layout.ts'
+import { existsSync } from 'node:fs'
 import { access, readFile, writeFile } from 'node:fs/promises'
 import { isAbsolute, join } from 'node:path'
 import { adoptMovedAppImage, installLinuxAppImageEntry } from './linux-appimage-entry.ts'
@@ -282,6 +283,13 @@ function platformLoginUrl(authorizeUrl: string): string {
 }
 
 function createWindow(preload: string, show = false, primary = false): BrowserWindow {
+  // Linux window managers take the taskbar icon from _NET_WM_ICON; the packaged PNG is
+  // shipped as resources/icon.png, and an unpackaged launch falls back to the source bitmap.
+  const resourcesPath = process.resourcesPath
+  const linuxIconPath = process.platform === 'linux' && typeof resourcesPath === 'string'
+    ? [join(resourcesPath, 'icon.png'), join(app.getAppPath(), 'resources', 'icon-windows.png')]
+      .find(candidate => existsSync(candidate))
+    : undefined
   const window = new BrowserWindow({
     width: 1280,
     height: 820,
@@ -289,6 +297,7 @@ function createWindow(preload: string, show = false, primary = false): BrowserWi
     minHeight: 600,
     show,
     ...(process.platform === 'linux' && primary ? { frame: false, autoHideMenuBar: true } : {}),
+    ...(linuxIconPath === undefined ? {} : { icon: nativeImage.createFromPath(linuxIconPath) }),
     ...(process.platform === 'win32' && primary ? {
       backgroundColor: chromeFallbackFill(),
       titleBarStyle: 'hidden' as const,
