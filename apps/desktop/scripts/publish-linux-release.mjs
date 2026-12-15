@@ -119,7 +119,7 @@ function versionArchives(entries) {
 /** Upload and verify mutable channel metadata under version-scoped staging names. */
 function stageMetadata(rolling, stageDirectory) {
   const metadata = ['linux-signing-key.asc', 'SHA256SUMS', 'SHA256SUMS.asc', 'nightly-linux.yml.asc',
-    'nightly-linux.yml', 'build-fingerprint.txt']
+    'nightly-linux.yml', 'stable-linux.yml.asc', 'stable-linux.yml', 'build-fingerprint.txt']
   const moves = []
   for (const name of metadata) {
     const stagedName = `staged-${version}-${name}`
