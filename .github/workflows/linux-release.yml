@@ -164,6 +164,10 @@ jobs:
           install -d -m 700 "$RUNNER_TEMP/gnupg"
           export GNUPGHOME="$RUNNER_TEMP/gnupg"
           printf '%s' "$LINUX_GPG_PRIVATE_KEY" | gpg --batch --import
+          # The fork publishes one rolling channel. The app's default update channel is
+          # "stable", so also provide the same feed under that name (see LINUX.md).
+          cp apps/desktop/.desktop-build/targets/linux-x64/unsigned-artifacts/nightly-linux.yml \
+             apps/desktop/.desktop-build/targets/linux-x64/unsigned-artifacts/stable-linux.yml
           pnpm --dir apps/desktop exec tsx scripts/sign-linux-artifacts.mjs
       - name: Archive build and publish rolling release
         env:
