@@ -3,15 +3,14 @@
 上游从 `0.3.0-alpha.1` 起自带 Linux x64 桌面目标：`package:linux:x64` 脚本、electron-builder
 的 `linux` 配置、Linux preset 与 `.env.linux`、`<channel>-linux.yml` feed，以及
 `apps/desktop/packaging/README.md` 的 Linux 章节。这个 fork 不再自带 Linux 构建补丁，
-只在上面叠加四件上游没有的能力：
+只在上游之上叠加上游没有的三项能力：
 
 1. **deb 安装包**（上游只产出 AppImage）
 2. **产物 GPG 签名**（上游明确不签名）
 3. **公网滚动 feed + 版本归档**：把 AppImage/deb 发布到本仓库的 `linux-nightly` release，
    并保留最近 6 个 `linux-v<buildVersion>` 版本归档供手动回滚
-4. **Linux 托盘**：关窗隐藏到托盘，面板没有 StatusNotifier 时关窗直接退出
 
-其余（原生 Linux Office 引擎、托盘之外的窗口行为、更新检查）跟随上游，不再本地维护。
+其余（原生 Linux Office 引擎、Linux 托盘、窗口行为、更新检查）跟随上游，不再本地维护。
 
 ## 构建
 
@@ -59,10 +58,10 @@ sudo apt install ./deepseek-harness-*-linux-amd64-unsigned.deb
 安装后应用位于 `/opt/DeepSeek Harness/`，菜单项是 “DeepSeek Harness”，
 卸载用 `sudo apt remove deepseek-harness`；deb 会注册 `dsh://` 协议处理。
 
-窗口行为：关闭窗口隐藏到系统托盘（需要支持 StatusNotifier / appindicator 的面板，
-Cinnamon、KDE、装了 AppIndicator 扩展的 GNOME 都可以）；托盘提供“打开 / 退出”，
-单击图标重新显示窗口。面板没有 StatusNotifier 主机时托盘创建失败，此时关闭窗口直接退出，
-不会留下找不到入口的后台进程。
+窗口行为跟随上游：Linux 托盘默认启用（`desktop/settings.json` 的 `linuxTrayEnabled`），
+需要支持 StatusNotifier / appindicator 的面板（Cinnamon、KDE、装了 AppIndicator 扩展的
+GNOME 都可以）；托盘提供“打开 / 退出”，单击图标重新显示窗口。点 × 时若托盘已显示
+本应用图标则隐藏窗口，否则最小化；面板没有 StatusNotifier 主机时不会出现托盘。
 
 首次启动在 `$DSH_HOME`（默认 `~/.dsh`）下准备 `profiles/desktop`，与 CLI `dsh`
 共享会话、凭据和工作区，但可执行包与插件锁文件相互独立。
@@ -151,11 +150,12 @@ workflow **不回推分支提交**，`contents: write` 只用于发布 release �
 
 | 文件 | 改动 |
 | --- | --- |
-| `apps/desktop/scripts/electron-builder-config.mjs` | `linux` 增加 `deb` 目标、deb 维护者/分类、`syncDesktopName`，附带 `tray.png`；`DSH_DESKTOP_LINUX_FEED_URL` 为 unsigned Linux 构建注入 generic feed（channel `nightly`） |
-| `apps/desktop/src/main.ts` | Linux 也创建托盘；面板无 StatusNotifier 导致托盘缺失时，关窗直接退出而非隐藏 |
-| `apps/desktop/resources/tray.png` | Linux 托盘位图 |
+| `apps/desktop/scripts/electron-builder-config.mjs` | `linux` 增加 `deb` 目标、deb 维护者/分类；`icon` 指向标准 hicolor 尺寸目录；`DSH_DESKTOP_LINUX_FEED_URL` 为 unsigned Linux 构建注入 generic feed（channel `nightly`） |
+| `apps/desktop/package.json` | 补 deb 打包需要的 `homepage` 与 `render:linux-icons` 脚本 |
+| `apps/desktop/src/main.ts` | 为 Linux 窗口设置 `_NET_WM_ICON`（任务栏/切换器图标，读取 `resources/icon.png`） |
+| `apps/desktop/resources/linux-icons/`、`scripts/render-linux-icons.ts` | 16–512 px 的 hicolor 应用图标集（`pnpm --dir apps/desktop run render:linux-icons` 重新生成） |
 | `apps/desktop/scripts/sign-linux-artifacts.mjs`、`linux-signing-key.asc` | AppImage/deb/feed/SHA256SUMS 的 detached GPG 签名与公钥 |
 | `apps/desktop/scripts/publish-linux-release.mjs` | 先验证版本归档、再切换滚动通道、最后保留最近 6 个版本；`--archive-only` 只为历史产物补归档 |
 | `.github/workflows/linux-release.yml` | 每天检测上游与基座 → 固定构建 SHA 打包 → 签名 → 双轨发布；不回推 `linux` |
 | `pnpm-workspace.yaml`、`patches/electron-updater@6.8.9.patch` | deb 自动安装绕开 Electron 的 `no_new_privs`（否则 pkexec 必然 exit 127） |
-| `apps/desktop/tests/installer-packaging.spec.ts`、`main-startup.spec.ts`、`prepare-runtime-patches.spec.ts` | 随 deb 目标、Linux 托盘菜单与本地较慢的工作区补丁分类更新断言 |
+| `apps/desktop/tests/installer-packaging.spec.ts`、`prepare-runtime-patches.spec.ts` | 随 deb 目标与本地较慢的工作区补丁分类更新断言 |
