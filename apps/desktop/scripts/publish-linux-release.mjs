@@ -23,8 +23,9 @@ const binaries = [
   `deepseek-harness-${version}-linux-amd64-unsigned.deb`,
   `deepseek-harness-${version}-linux-x86_64-unsigned.AppImage`,
 ]
+const feeds = ['nightly-linux.yml', 'stable-linux.yml']
 const files = [...binaries, ...binaries.map(name => `${name}.asc`), 'linux-signing-key.asc',
-  'nightly-linux.yml', 'nightly-linux.yml.asc', 'SHA256SUMS', 'SHA256SUMS.asc', 'build-fingerprint.txt']
+  ...feeds, ...feeds.map(name => `${name}.asc`), 'SHA256SUMS', 'SHA256SUMS.asc', 'build-fingerprint.txt']
 const inventory = new Map(files.map(name => {
   const bytes = readFileSync(join(directory, name))
   if (!bytes.length) throw new Error(`publish-linux-release: empty artifact ${name}`)
@@ -34,6 +35,11 @@ const inventory = new Map(files.map(name => {
     sha512: createHash('sha512').update(bytes).digest('base64'),
   }]
 }))
+// Both feed names must carry the same rolling release so the app's stable and nightly
+// channels read identical metadata.
+if (!readFileSync(join(directory, 'stable-linux.yml')).equals(readFileSync(join(directory, 'nightly-linux.yml')))) {
+  throw new Error('publish-linux-release: stable-linux.yml must mirror nightly-linux.yml')
+}
 const feed = load(readFileSync(join(directory, 'nightly-linux.yml'), 'utf8'))
 if (!feed || typeof feed !== 'object' || feed.version !== version || !Array.isArray(feed.files)
   || feed.files.length !== binaries.length) {
@@ -53,7 +59,7 @@ if (!/^[0-9a-f]{40} [0-9a-f]{40}$/u.test(fingerprint ?? '')
   throw new Error('publish-linux-release: build fingerprint does not match prepare output')
 }
 const checksums = readFileSync(join(directory, 'SHA256SUMS'), 'utf8').trim().split('\n')
-for (const name of [...binaries, 'nightly-linux.yml']) {
+for (const name of [...binaries, ...feeds]) {
   if (!checksums.includes(`${inventory.get(name).digest.slice(7)}  ${name}`)) {
     throw new Error(`publish-linux-release: checksum manifest does not match ${name}`)
   }
